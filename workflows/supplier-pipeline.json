@@ -1,0 +1,1262 @@
+{
+  "name": "Supplier Data Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        208
+      ],
+      "id": "",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"PartNo\": {\n\t\t\t\"type\": \"string\",\"description\":\"It is the Part identifier, or 'missing'\"\n\t\t},\n\t\t\"Desc\": {\n\t\t\t\"type\": \"string\",\"description\":\"It is the Part Description, or 'missing'\"},\n\t\t\t\"Qty\": {\n\t\t\t\t\"type\": [\"number\",\"null\"],\"description\":\"It defines the quantity of the Part\"},\n      \"QtyUnit\":{\n        \"type\":[\"string\",\"null\"],\"description\":\"Unit such as Kg,pcs,nos\"},\n      \"UnitCost\":{\n        \"type\":[\"number\",\"null\"],\"description\":\"Price per unit as a number\"\n\t\t},\n      \"Currency\":{\n        \"type\":[\"string\",\"null\"],\n        \"description\":\"Currency value of the UnitCost such as INR,USD,EUR\"},\n      \"Vendor\":{\n        \"type\":\"string\",\"description\":\"Name of the Vendor or 'missing'\"},\n      \"OrderDate\":{\n        \"type\":[\"string\",\"null\"],\"description\":\"YYYY-MM-DD or null\"},\n      \"Confidence_Score\":{\n\"type\":\"number\",\"minimum\":0,\"maximum\":1}\n    },\n  \"required\":[\"PartNo\",\"Desc\",\"Qty\",\"QtyUnit\",\"UnitCost\",\"Currency\",\"Vendor\",\"OrderDate\",\"Confidence_Score\"],\n  \"additionalProperties\":false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1696,
+        208
+      ],
+      "id": "61ae68f0-6a66-4661-a446-8aecd7c95b76",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ typeof $json.body?.data === 'string' && $json.body?.data.trim().startsWith('<') && ($json.body?.format?.toLowerCase() === 'xml') }}",
+                    "rightValue": "xml",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "3ef0b92f-2243-45c4-b99d-a379e4297138"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "XML"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f3d31c38-7704-40cc-b965-28397e358c89",
+                    "leftValue": "={{ typeof $json.body?.data==='object' && $json.body?.format?.toLowerCase()==='json' &&$json.body?.data!=null}}",
+                    "rightValue": "json",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "JSON"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Rejected"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        0
+      ],
+      "id": "df7a8c0f-d23e-4986-bbc0-c8a1db3ae2d0",
+      "name": "Switch: Route by Format",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9838242-6982-4635-8b93-cb89a7247562",
+              "name": "data",
+              "value": "={{ $json.body.data }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        -256
+      ],
+      "id": "828b9118-a621-48dd-99f7-9f727eb9da0e",
+      "name": "Edit Fields: Prepare XML Text"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -256
+      ],
+      "id": "49fa71d8-77fe-424c-8575-864b8423a52f",
+      "name": "XML: Convert XML to JSON"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9aff01a-3ceb-4ea5-b8a5-2fadb9359a38",
+              "name": "rows",
+              "value": "={{ [].concat(Object.values($json)[0].Item ?? Object.values($json)[0]) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1104,
+        -256
+      ],
+      "id": "502710ee-e3b3-4f1f-93bf-59f17f19dcf4",
+      "name": "Edit Fields: Set Rows (XML)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3fd18e72-7568-4739-a5be-29b797b8acf5",
+              "name": "rows",
+              "value": "={{$json.body.data}}",
+              "type": "array"
+            },
+            {
+              "id": "b958fe84-a762-4e33-9a56-06cbcff5b6d2",
+              "name": "feedname",
+              "value": "={{ $json.body.supplierFeed }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        16
+      ],
+      "id": "f3310f60-40c9-4b80-9c8b-a17e8c81e99f",
+      "name": "Edit Fields: Set Rows (JSON)"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        16
+      ],
+      "id": "b3cd9caa-2a1f-45a3-8fc4-0a62ed80caf6",
+      "name": "Split Out: Split Into Order Lines"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{JSON.stringify($json.rows) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You have to map and clean the data which you are getting from the user. Follow the conditions below. ok, so you will get the data from user which will have PartNo,Desc,Qty,UnitCost and Vendor. These details of each item will be given by the user. So overall this is a supplier data which the supplier is getting from different vendors that he is buying things or parts from. So the data is messy and in multiple formats. Return only a JSON object with exactly these field names: PartNo, Desc, Qty, QtyUnit, UnitCost, Currency, Vendor, OrderDate, Confidence_Score. No extra text. Ignore any other fields in the input, such as lead time. The PartNo can be mentioned with the names like part_number,Part,part, Consider both of them as PartNo only. PartNo should be a string and it represents the identity of the part bought. Desc is a string again and it describes the part. It can be mentioned in the input as Desc,name,item. Qty can be mentioned as Quantity,quantity,qty also, But consider it as Qty. It is a combination of number and units. For example 12 pcs or 1 kg. 12 and 1 denote the value and pcs and kg are the units of that quantity. Output the number in Qty as a real number, and the unit in QtyUnit as text. Convert the words into digits. If there are any commas in the number, for example:1,200. make it and consider it as 1200. For example: five hundred pieces, convert the words into digits and make it 500 pcs as its value. Unitcost is the cost per unit, this also has 2 parts one is the currency and one is the value, for example: 4.5 rs. In this 4.5 is the value and rs is the currency. Output the value in UnitCost as a real number, and the currency code in Currency. the values rs, Rs, ₹ and Rupees, all mean INR only, so convert all of them into INR only. Similarly the currency can be $,USD, dollar, in this case consider and make it USD. Incase if it is Euros, make it EUR. Never convert one currency into another and never apply exchange rates. Only label the currency. If a price has no currency, set Currency to null. Also if the value is given in words, convert them to digits. Vendor is the organization form whom the part is bought. For this value remove legal suffixes like Pvt Ltd and Private Limited, fix the capitalisation, and keep the rest. OrderDate: if a date is given, output it as YYYY-MM-DD. If the day and month cannot be told apart (for example 03/04/2026), output null and give a confidence score below 0.8. Never guess the order. In Part_No,Desc and Vendor case, consider only the value given if it fits the condition given above. If it does not satisfy or is empty mention \"missing\". In the case of Qty and UnitCost, if the value doesn't fit the condition or if it is not given, mention the value as \"null\". For Qty, QtyUnit, UnitCost, Currency and OrderDate, use a real JSON null, not the text \"null\". Do not consider anything or guess anything. If all the rules are satisfied and all the values are according to the conditions given, then give the Confidence_Score of the row above 0.8. Anything missing or ambiguous, give the value below 0.8. Confidence_Score is a number between 0 and 1. Below is the example of a clean row and messy row for your clarity: Clean row: {\"Part\": \"BRG-7710\", \"name\": \"Ball bearing 6204\",\"quantity\": \"80 nos\", \"price\": \"₹310.00\", \"lead\": \"2 wks\"} Expected output: {\"PartNo\": \"BRG-7710\", \"Desc\": \"Ball bearing 6204\", \"Qty\": 80, \"QtyUnit\": \"nos\", \"UnitCost\": 310.00, \"Currency\": \"INR\", \"Vendor\": \"missing\", \"OrderDate\": null, \"Confidence_Score\": 0.7} Messy row: {\"part_number\": \"\", \"item\": \"Bearing seal 6204-2RS\", \"qty\": \"N/A\", \"unit_price\": \"45\", \"lead_time_days\": 7} Expected output: {\"PartNo\": \"missing\", \"Desc\": \"Bearing seal 6204-2RS\", \"Qty\": null, \"QtyUnit\": null, \"UnitCost\": 45, \"Currency\": null, \"Vendor\": \"missing\", \"OrderDate\": null, \"Confidence_Score\": 0.3} A missing OrderDate or QtyUnit alone must not lower the Confidence_Score."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1488,
+        16
+      ],
+      "id": "0ed49efa-117c-488d-935e-4f7ff044d3f8",
+      "name": "Basic LLM Chain: Map Fields with Gemini"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e7335aa-d7be-4dbf-9864-357bcdec4998",
+              "name": "PartNo",
+              "value": "={{ $json.output.PartNo }}",
+              "type": "string"
+            },
+            {
+              "id": "ab585f7b-ce7d-4430-b3a2-adbbc1f3bda6",
+              "name": "Desc",
+              "value": "={{ $json.output.Desc }}",
+              "type": "string"
+            },
+            {
+              "id": "79f96c7f-1c62-420e-a765-ef16750ea0ac",
+              "name": "Qty",
+              "value": "={{ $json.output.Qty }}",
+              "type": "number"
+            },
+            {
+              "id": "065a0dd3-a898-4b3e-8dd5-98f37233b6ed",
+              "name": "QtyUnit",
+              "value": "={{ $json.output.QtyUnit }}",
+              "type": "string"
+            },
+            {
+              "id": "c6f40dc1-264c-4b94-af6b-a30d1482b124",
+              "name": "UnitCost",
+              "value": "={{ $json.output.UnitCost }}",
+              "type": "number"
+            },
+            {
+              "id": "9bc3fa0b-99c3-47ec-bacc-b5836efd4de3",
+              "name": "Currency",
+              "value": "={{ $json.output.Currency }}",
+              "type": "string"
+            },
+            {
+              "id": "56a52e7b-a971-46c7-bdd1-bc5f916a748c",
+              "name": "Vendor",
+              "value": "={{ $json.output.Vendor }}",
+              "type": "string"
+            },
+            {
+              "id": "2269a02b-7550-40b9-bf55-d59950edf0ab",
+              "name": "OrderDate",
+              "value": "={{ $json.output.OrderDate }}",
+              "type": "string"
+            },
+            {
+              "id": "5f36c9fa-054a-4e21-9f1c-29c6cb58c678",
+              "name": "Confidence_Score",
+              "value": "={{ $json.output.Confidence_Score }}",
+              "type": "number"
+            },
+            {
+              "id": "b0849798-9cf0-483c-91e4-661db8526a91",
+              "name": "Raw_Row",
+              "value": "={{JSON.stringify($('Split Out: Split Into Order Lines').item.json.rows)}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        16
+      ],
+      "id": "7dffd214-a1ef-4333-9744-776159629eaa",
+      "name": "Edit Fields: Flatten AI Output"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ee26494f-6ee3-4226-8827-a4478370d7ce",
+              "leftValue": "={{ $json.Confidence_Score }}",
+              "rightValue": 0.8,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "5bc93e09-eec1-42db-8460-0cf62ae6aace",
+              "leftValue": "={{ $json.UnitCost !== null && $json.Qty !== null }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c7e83307-7853-4e53-9753-198386cbf70e",
+              "leftValue": "={{ $json.PartNo !== 'missing' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000001",
+              "leftValue": "={{ $json.Qty > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a1b2c3d4-0002-4000-8000-000000000002",
+              "leftValue": "={{ ['INR','USD','EUR'].includes($json.Currency) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2032,
+        16
+      ],
+      "id": "cc8c4db6-fa86-417f-a616-b4697289489c",
+      "name": "If: Validation Gate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "659c5afd-fffa-4c77-9f1e-13760f30dc1e",
+              "name": "Status",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "cbd8518d-c481-4a80-9314-67a9610e772c",
+              "name": "PartNo",
+              "value": "={{ $json.PartNo }}",
+              "type": "string"
+            },
+            {
+              "id": "9ad546eb-dd22-4136-8fbb-d7f51ab498ef",
+              "name": "Desc",
+              "value": "={{ $json.Desc }}",
+              "type": "string"
+            },
+            {
+              "id": "a9b3893d-737e-48f6-a6a4-64e606c536f6",
+              "name": "Qty",
+              "value": "={{ $json.Qty }}",
+              "type": "number"
+            },
+            {
+              "id": "1b184d84-2575-4f22-b138-75243017faf2",
+              "name": "QtyUnit",
+              "value": "={{ $json.QtyUnit }}",
+              "type": "string"
+            },
+            {
+              "id": "46a9d0cb-ce47-471b-9827-1724be84211c",
+              "name": "UnitCost",
+              "value": "={{ $json.UnitCost }}",
+              "type": "number"
+            },
+            {
+              "id": "b47916b1-d231-40e9-bacc-20f1d54bd00b",
+              "name": "Currency",
+              "value": "={{ $json.Currency }}",
+              "type": "string"
+            },
+            {
+              "id": "f36a69b6-24e6-49a8-8739-45400a977c4c",
+              "name": "Vendor",
+              "value": "={{ $json.Vendor }}",
+              "type": "string"
+            },
+            {
+              "id": "e29e5cb8-c9b8-4d3c-9d9a-2cc8ecef7554",
+              "name": "OrderDate",
+              "value": "={{ $json.OrderDate }}",
+              "type": "string"
+            },
+            {
+              "id": "d6d86ecf-6702-4f8a-802a-a454b3e63476",
+              "name": "Confidence_Score",
+              "value": "={{ $json.Confidence_Score }}",
+              "type": "number"
+            },
+            {
+              "id": "1b0fc84f-9520-4c99-b346-08e1c446bf14",
+              "name": "Raw_Row",
+              "value": "={{ $json.Raw_Row }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2288,
+        -112
+      ],
+      "id": "75fa5669-5d10-4f88-b24e-23e2354cd54e",
+      "name": "Edit Fields: Mark Approved"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "659c5afd-fffa-4c77-9f1e-13760f30dc1e",
+              "name": "Status",
+              "value": "needs_review",
+              "type": "string"
+            },
+            {
+              "id": "c975d85a-ea25-4dfb-8b97-846fc1a41068",
+              "name": "Review_Reason",
+              "value": "={{ $json.PartNo === 'missing' ? 'Missing part number' : !($json.Qty > 0) ? 'Quantity missing or not above zero' : $json.UnitCost === null ? 'Missing unit cost' : !['INR','USD','EUR'].includes($json.Currency) ? 'Missing or unsupported currency' : $json.Confidence_Score < 0.8 ? 'Low confidence' : 'Needs manual check' }}",
+              "type": "string"
+            },
+            {
+              "id": "cbd8518d-c481-4a80-9314-67a9610e772c",
+              "name": "PartNo",
+              "value": "={{ $json.PartNo }}",
+              "type": "string"
+            },
+            {
+              "id": "9ad546eb-dd22-4136-8fbb-d7f51ab498ef",
+              "name": "Desc",
+              "value": "={{ $json.Desc }}",
+              "type": "string"
+            },
+            {
+              "id": "a9b3893d-737e-48f6-a6a4-64e606c536f6",
+              "name": "Qty",
+              "value": "={{ $json.Qty }}",
+              "type": "number"
+            },
+            {
+              "id": "1b184d84-2575-4f22-b138-75243017faf2",
+              "name": "QtyUnit",
+              "value": "={{ $json.QtyUnit }}",
+              "type": "string"
+            },
+            {
+              "id": "46a9d0cb-ce47-471b-9827-1724be84211c",
+              "name": "UnitCost",
+              "value": "={{ $json.UnitCost }}",
+              "type": "number"
+            },
+            {
+              "id": "b47916b1-d231-40e9-bacc-20f1d54bd00b",
+              "name": "Currency",
+              "value": "={{ $json.Currency }}",
+              "type": "string"
+            },
+            {
+              "id": "f36a69b6-24e6-49a8-8739-45400a977c4c",
+              "name": "Vendor",
+              "value": "={{ $json.Vendor }}",
+              "type": "string"
+            },
+            {
+              "id": "e29e5cb8-c9b8-4d3c-9d9a-2cc8ecef7554",
+              "name": "OrderDate",
+              "value": "={{ $json.OrderDate }}",
+              "type": "string"
+            },
+            {
+              "id": "d6d86ecf-6702-4f8a-802a-a454b3e63476",
+              "name": "Confidence_Score",
+              "value": "={{ $json.Confidence_Score }}",
+              "type": "number"
+            },
+            {
+              "id": "1b0fc84f-9520-4c99-b346-08e1c446bf14",
+              "name": "Raw_Row",
+              "value": "={{ $json.Raw_Row }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2304,
+        128
+      ],
+      "id": "a3b05412-70fe-42bf-9b76-9dad003734c8",
+      "name": "Edit Fields: Mark Needs Review"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Reason",
+              "displayName": "Review_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PartNo",
+              "displayName": "PartNo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desc",
+              "displayName": "Desc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Qty",
+              "displayName": "Qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QtyUnit",
+              "displayName": "QtyUnit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "UnitCost",
+              "displayName": "UnitCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vendor",
+              "displayName": "Vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OrderDate",
+              "displayName": "OrderDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Confidence_Score",
+              "displayName": "Confidence_Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Raw_Row",
+              "displayName": "Raw_Row",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2512,
+        -112
+      ],
+      "id": "f5c3cf65-3aa2-4d3a-8b7e-f30ba74d6695",
+      "name": "Append row: Log Approved Row"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Reason",
+              "displayName": "Review_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PartNo",
+              "displayName": "PartNo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desc",
+              "displayName": "Desc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Qty",
+              "displayName": "Qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QtyUnit",
+              "displayName": "QtyUnit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "UnitCost",
+              "displayName": "UnitCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vendor",
+              "displayName": "Vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OrderDate",
+              "displayName": "OrderDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Confidence_Score",
+              "displayName": "Confidence_Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Raw_Row",
+              "displayName": "Raw_Row",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2512,
+        128
+      ],
+      "id": "098effe1-5ac6-4879-ab44-68aa54e3f792",
+      "name": "Append row: Log Review Row"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        2784,
+        -16
+      ],
+      "id": "f244603f-5a63-43ea-8f7f-5cda672852d5",
+      "name": "Merge: Combine Results"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "Status"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        2992,
+        -16
+      ],
+      "id": "87f375de-1a1a-4dd2-997e-b05a96cf4b67",
+      "name": "Summarize: Count Rows per File"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4d19e567-df52-4833-ac75-309625ae2981",
+              "leftValue": "={{ $('Merge: Combine Results').all().filter(i=>i.json.Status==='needs_review').length>0}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3200,
+        -16
+      ],
+      "id": "77adfe0d-0e01-4e61-b483-a9933fec55d3",
+      "name": "If: Any Rows Flagged?"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_GMAIL_ADDRESS",
+        "subject": "Project 1 Review data",
+        "emailType": "text",
+        "message": "Some rows need review. Open the Project1 Review Log sheet and filter the Status column by needs_review",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        3472,
+        -192
+      ],
+      "id": "1a3a25f1-b3ce-48d5-b438-3164966ea20b",
+      "name": "Send a message: Email Review Alert"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  status: $('Merge: Combine Results').all().some(i => i.json.Status === 'needs_review') ? 'completed_with_review' : 'completed',\n  total_rows: $('Merge: Combine Results').all().length,\n  flagged_count: $('Merge: Combine Results').all().filter(i => i.json.Status === 'needs_review').length\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3696,
+        304
+      ],
+      "id": "72a8091c-f7a7-49d2-a8a7-aa2c27c55dc9",
+      "name": "Respond to Webhook: Send Summary Reply"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "25363c5c-4a1e-4dc3-9ef9-1532dd8d291e",
+              "name": "Status",
+              "value": "rejected",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        768,
+        304
+      ],
+      "id": "4badfec3-071a-40e3-ad67-5a81b51b02a3",
+      "name": "Edit Fields: Mark File Rejected"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "project1CleanMessyData",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        16
+      ],
+      "id": "8e46bcd7-cb82-4113-b84b-bdba2a26addc",
+      "name": "Webhook: Receive Supplier File"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'rejected', reason: 'Format tag is missing or does not match the content' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1028,
+        304
+      ],
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Respond to Webhook: Send Rejection Reply"
+    }
+  ],
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain: Map Fields with Gemini",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain: Map Fields with Gemini",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch: Route by Format": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Prepare XML Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: Set Rows (JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: Mark File Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Prepare XML Text": {
+      "main": [
+        [
+          {
+            "node": "XML: Convert XML to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML: Convert XML to JSON": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Set Rows (XML)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Set Rows (XML)": {
+      "main": [
+        [
+          {
+            "node": "Split Out: Split Into Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Set Rows (JSON)": {
+      "main": [
+        [
+          {
+            "node": "Split Out: Split Into Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out: Split Into Order Lines": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain: Map Fields with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain: Map Fields with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Flatten AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Flatten AI Output": {
+      "main": [
+        [
+          {
+            "node": "If: Validation Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Validation Gate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Mark Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: Mark Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Mark Approved": {
+      "main": [
+        [
+          {
+            "node": "Append row: Log Approved Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Mark Needs Review": {
+      "main": [
+        [
+          {
+            "node": "Append row: Log Review Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row: Log Approved Row": {
+      "main": [
+        [
+          {
+            "node": "Merge: Combine Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row: Log Review Row": {
+      "main": [
+        [
+          {
+            "node": "Merge: Combine Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge: Combine Results": {
+      "main": [
+        [
+          {
+            "node": "Summarize: Count Rows per File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize: Count Rows per File": {
+      "main": [
+        [
+          {
+            "node": "If: Any Rows Flagged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Any Rows Flagged?": {
+      "main": [
+        [
+          {
+            "node": "Send a message: Email Review Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook: Send Summary Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message: Email Review Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook: Send Summary Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Mark File Rejected": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook: Send Rejection Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Receive Supplier File": {
+      "main": [
+        [
+          {
+            "node": "Switch: Route by Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
