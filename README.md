@@ -28,10 +28,10 @@ flowchart TD
 ```
 
 ## Screenshots
-![Full n8n workflow canvas](screenshots/01-canvas.png)
-![Validation gate conditions](screenshots/02-validation-gate.png)
-![Three-row test run](screenshots/03-test-run.png)
-![Gmail review alert](screenshots/04-email-alert.png)
+![Full n8n workflow canvas](screenshots/canvas.png)
+![Validation gate conditions](screenshots/validation_gate.png)
+![Three-row test run](screenshots/hoppscotch_response.png)
+![Gmail review alert](screenshots/email-alert.png)
 
 ## Data schema
 | Field | Type | If unknown |
